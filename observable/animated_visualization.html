@@ -1,0 +1,662 @@
+<!doctype html>
+<notebook theme="air">
+  <title>The Winners of Olympic History</title>
+  <script id="1" type="text/markdown">
+    # The Winners of Olympic History
+  </script>
+  <script id="18" type="text/markdown">
+    By Samuel Rodriguez
+
+    ## How has Olympic dominance changed throughout history?
+
+    This animated visualization shows how countries have risen and fallen in Olympic medal rankings across summer Olympic editions from 1896 to 2016.
+
+    Each bubble represents a Nation Olympic Committee. Its position represents total medals and gold medals, while its size represents the number of unique medal-winning athletes
+
+    Data source: 120 years of Olympic history: athletes and results (kaggle)
+  </script>
+  <script id="19" type="text/x-tsx" pinned="">
+    import * as d3 from "npm:d3@7";
+  </script>
+  <script id="20" type="text/x-tsx" pinned="">
+    const olympics = await FileAttachment(
+      "olympic_medals.csv").csv({typed: true});
+  </script>
+  <script id="21" type="text/x-tsx" pinned="">
+    display(Inputs.table(olympics.slice(0,20)));
+  </script>
+  <script id="22" type="text/x-tsx" pinned="">
+    const years = Array.from(
+      new Set(olympics.map(d => d.Year))
+    ).sort((a,b) => a - b);
+  </script>
+  <script id="23" type="text/x-tsx" pinned="">
+    const dataByYear = d3.group(olympics, d => d.Year);
+  </script>
+  <script id="25" type="text/markdown">
+    ## Building the Olympic Bubble Chart
+
+    Each bubble represents an Olympic delegation
+
+    - x-axis: Total medals won
+    - y-axis: Gold medals won
+    - Bubble size: Unique medal-winning athletes
+    - Bubble color: Olympic delegation
+    - Animation: Summer Olympic editions from 1896-2016
+  </script>
+  <script id="26" type="text/x-tsx" pinned="">
+    const chartWidth = 950;
+    const chartHeight = 600;
+
+    const margin = {
+      top: 65,
+      right: 60,
+      bottom: 65,
+      left: 75
+    };
+  </script>
+  <script id="27" type="text/x-tsx" pinned="">
+    const x = d3.scaleLinear()
+      .domain([0, d3.max(olympics, d => d.Total_Medals)
+      ]).nice().range([margin.left, chartWidth - margin.right]);
+
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(olympics, d => d.Gold_Medals)
+      ]).nice().range([chartHeight - margin.bottom, margin.top]);
+
+    const radius = d3.scaleSqrt().domain([
+      0, d3.max(olympics, d => d.Medal_Athletes)
+    ]).range([0,36]);
+
+    const highlightedCountries = [
+      "USA",
+      "CHN",
+      "GBR",
+      "URS",
+      "RUS",
+      "GER",
+      "GDR",
+      "FRG",
+      "FRA",
+      "JPN",
+      "ITA",
+      "AUS"
+    ];
+  </script>
+  <script id="28" type="text/x-tsx" pinned="">
+    const color = d3.scaleOrdinal()
+      .domain(highlightedCountries).range([
+        "#2563eb",
+        "#dc2626",
+        "#9333ea",
+        "#991b1b",
+        "#f97316",
+        "#ca8a04",
+        "#854d0e",
+        "#65a30d",
+        "#0891b2",
+        "#db2777",
+        "#16a34a",
+        "#0d9488"
+      ]).unknown("#b0b0b0");
+  </script>
+  <script id="29" type="text/x-tsx" pinned="">
+    const initialYear = 2016;
+    const initialData = dataByYear.get(initialYear).filter(
+      d => d.Total_Medals > 0
+    );
+  </script>
+  <script id="31" type="text/markdown">
+    ## Animated Olympic Medal performance
+
+    This animation follows Olympic delegations across all Summer Olympic editions from 1896 to 2016.
+
+    Viewers can play or pause the animation, switch between Olympic editions, and highlight individual countries to follow their performance over time.
+
+    The rankings are based on total medals won rather than the traditional gold-first Olympic rankings
+  </script>
+  <script id="32" type="text/x-tsx" pinned="">
+    const frames = years.map(year => ({
+      year: year,
+      data: dataByYear.get(year)
+        .filter(d => d.Total_Medals > 0)
+        .sort((a, b) => b.Medal_Athletes - a.Medal_Athletes)
+    }));
+  </script>
+  <script id="33" type="text/x-tsx" pinned="">
+    const leadersByYear = new Map(
+      frames.map(frame => [
+        frame.year,
+        frame.data.filter(d => d.Rank === 1)
+      ])
+    );
+  </script>
+  <script id="34" type="text/x-tsx" pinned="">
+    const leaderChanges = frames
+      .slice(1)
+      .filter((frame, i) => {
+
+      const previous = leadersByYear
+        .get(frames[i].year)
+        .map(d => d.NOC)
+        .sort()
+        .join(",");
+
+      const current = leadersByYear
+        .get(frame.year)
+        .map(d => d.NOC)
+        .sort()
+        .join(",");
+
+      return previous !== current;
+
+    })
+    .map(frame => frame.year);
+  </script>
+  <script id="36" type="text/x-tsx" pinned="">
+    const historicalEvents = {
+      1896: "The first modern Olympic Games occurs in Athens.",
+      1936: "The Berlin Olympics take place before World War II.",
+      1948: "The Olympics return after a 12-year interruption.",
+      1952: "The Soviet Union makes its Olympic debut.",
+      1972: "East and West Germany compete as separate delegations.",
+      1980: "The US and several other countries boycott the Moscow Olympics.",
+      1984: "The Soviet Union aand several allies boycott the Los Angeles Olympics.",
+      1992: "The Unifired team competes following the dissolution of the Soviet Union.",
+      2008: "China hosts the summer olympics in Beijing.",
+      2016: "The final Olympic edition included in this dataset."
+    };
+  </script>
+  <script id="35" type="text/x-tsx" pinned="">
+    const animatedChart = (() => {
+      const container = d3.create("div")
+        .style("font-family", "Arial, sans-serif")
+        .style("max-width", "950px");
+
+      let frameIndex = 0;
+      let playing = false;
+      let timer = null;
+      let selectedCountry = "All";
+
+      const duration = 900;
+      const frameDelay= 1500;
+
+      const controls = container.append("div")
+        .style("display", "flex")
+        .style("align-items", "center")
+        .style("flex-wrap", "wrap")
+        .style("gap", "12px")
+        .style("margin-bottom", "15px");
+
+      //play/pause button
+      const playButton = controls.append("button")
+        .style("padding", "8px 16px")
+        .style("cursor", "pointer")
+        .text("➤ Play");
+
+      //restart button
+      const restartButton = controls.append("button")
+        .style("padding", "8px 16px")
+        .style("cursor", "pointer")
+        .text("Restart");
+
+      //year slider
+      const slider = controls.append("input")
+        .attr("type", "range")
+        .attr("min", 0)
+        .attr("max", frames.length - 1)
+        .attr("step", 1)
+        .attr("aria-label", "Olympic edition")
+        .property("value", 0)
+        .style("flex", "1")
+        .style("min-width", "150px");
+
+      const yearLabel = controls.append("span")
+        .style("font-weight", "bold")
+        .text(frames[0].year);
+
+      //country dropdown
+      const countryControls = container.append("div")
+        .style("margin-bottom", "15px");
+
+      countryControls.append("span")
+        .text("Highlight country: ");
+
+      const dropdown = countryControls.append("select")
+        .attr("aria-label", "Highlight country")
+        .style("padding", "6px");
+
+      dropdown.append("option")
+        .attr("value", "All")
+        .text("All countries");
+
+      const countryOptions = Array.from(
+        d3.rollup(
+          olympics,
+          v => v[0].Country,
+          d => d.NOC
+        ),
+        ([noc, country]) => ({noc, country})
+      ).sort((a, b) =>
+        a.country.localeCompare(b.country));
+
+      dropdown.selectAll("option.country")
+        .data(countryOptions)
+        .join("option")
+        .attr("class", "country")
+        .attr("value", d => d.noc)
+        .text(d => `${d.country} (${d.noc})`);
+
+      const svg = container.append("svg")
+        .attr("width", chartWidth)
+        .attr("height", chartHeight)
+        .attr("viewBox", [
+          0,0, chartWidth, chartHeight
+        ])
+        .style("max-width", "100%")
+        .style("height", "auto");
+
+      //horizontal gridlines
+      svg.append("g")
+        .attr("transform", `translate(${margin.left}, 0)`
+        )
+        .call(
+            d3.axisLeft(y)
+              .ticks(8)
+              .tickSize(-(chartWidth - margin.left - margin.right)
+            )
+            .tickFormat(() => "")
+      )
+      .call(g => g.select(".domain").remove())
+      .call(g => g.selectAll("line")
+           .style("stroke", "#d9d9d9")
+           .style("stroke-opacity", 0.5));
+
+      //x-axis
+      svg.append("g")
+        .attr(
+          "transform",
+          `translate(0, ${chartHeight - margin.bottom})`
+        ).call(d3.axisBottom(x).ticks(10));
+
+      //y-axis
+      svg.append("g")
+        .attr(
+          "transform",
+          `translate(${margin.left}, 0)`
+        ).call(d3.axisLeft(y).ticks(8));
+
+      svg.append("text")
+        .attr("x", chartWidth / 2)
+        .attr("y", chartHeight - 15)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 14)
+        .attr("fill", "currentColor")
+        .text("Total Medals");
+
+      svg.append("text")
+        .attr("transform", "rotate(-90)")
+        .attr("x", -chartHeight / 2)
+        .attr("y", 20)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 14)
+        .attr("fill", "currentColor")
+        .text("Gold Medals");
+
+      //main title
+      svg.append("text")
+        .attr("x", chartWidth / 2)
+        .attr("y", 25)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 22)
+        .attr("font-weight", "bold")
+        .attr("fill", "currentColor")
+        .text("The Winners of Olympic History");
+
+      //Dynamic headline
+      const headline = svg.append("text")
+        .attr("x", chartWidth / 2)
+        .attr("y", 48)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 14)
+        .attr("fill", "currentColor");
+
+      const yearText = svg.append("text")
+        .attr("x", chartWidth - margin.right)
+        .attr("y", 120)
+        .attr("text-anchor", "end")
+        .attr("font-size", 60)
+        .attr("font-weight", "bold")
+        .attr("fill", "#aaaaaa")
+        .attr("opacity", 0.6);
+
+      //historical annotation
+      const historicalAnnotation = svg.append("text")
+        .attr("x", chartWidth - margin.right)
+        .attr("y", 145)
+        .attr("text-anchor", "end")
+        .attr("font-size", 12)
+        .attr("font-style", "italic")
+        .attr("fill", "currentColor");
+
+      const bubbleLayer = svg.append("g");
+      const labelLayer = svg.append("g");
+
+      //country color legend
+      const legend = container.append("div")
+        .style("display", "flex")
+        .style("flex-wrap", "wrap")
+        .style("gap", "12px")
+        .style("margin-bottom", "15px")
+        .style("font-size", "12px");
+
+      const legendCountries = [
+        ...highlightedCountries,
+        "Other"
+      ];
+
+      const legendItems = legend.selectAll("div")
+        .data(legendCountries)
+        .join("div")
+        .style("display", "flex")
+        .style("align-items", "center")
+        .style("gap", "5px");
+
+      legendItems.append("span")
+        .style("display", "inline-block")
+        .style("width", "12px")
+        .style("height", "12px")
+        .style("border-radius", "%50")
+        .style("background-color", d => color(d));
+
+      legendItems.append("span")
+        .text(d => d);
+
+      // bubble size legend
+      const sizeLegend = container.append("svg")
+        .attr("width", 350)
+        .attr("height", 120)
+        .style("max-width", "%100");
+
+      sizeLegend.append("text")
+        .attr("x", 10)
+        .attr("y", 15)
+        .attr("font-size", 12)
+        .attr("font-weight", "bold")
+        .attr("fill", "currentColor")
+        .text("Medal-winning athletes");
+
+      const sizeValues = [25,100,200,300];
+
+      sizeLegend.selectAll("circle")
+        .data(sizeValues)
+        .join("circle")
+        .attr("cx", (d, i) => 40 + i * 85)
+        .attr("cy", d => 90 - radius(d))
+        .attr("r", d => radius(d))
+        .attr("fill", "#b0b0b0")
+        .attr("fill-opacity", 0.6)
+        .attr("stroke", "#777777");
+
+      sizeLegend.selectAll("text.size-label")
+        .data(sizeValues)
+        .join("text")
+        .attr("class", "size-label")
+        .attr("x", (d, i) => 40 + i * 85)
+        .attr("y", 108)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 11)
+        .attr("fill", "currentColor")
+        .text(d => d);
+      //update function
+
+      function update(index, animate = true){
+        const frame = frames[index];
+        const data= frame.data;
+
+        const transition = svg.transition()
+          .duration(animate ? duration : 0)
+          .ease(d3.easeLinear);
+
+        yearText.text(frame.year);
+        yearLabel.text(frame.year);
+        slider.property("value", index);
+
+        historicalAnnotation.text(
+          historicalEvents[frame.year] || ""
+        );
+
+        //determine current medal leaders
+        const leaders = leadersByYear.get(frame.year);
+
+        const leaderNames = leaders.map(d => d.Country)
+          .join(" & ");
+
+        if (leaderChanges.includes(frame.year)) {
+          headline.text(
+            `Leadership change: ${leaderNames} - ` +
+            `${leaders[0].Total_Medals} medals`
+          );
+        } else {
+          headline.text(
+            `Medal leader: ${leaderNames} - ` +
+            `${leaders[0].Total_Medals} medals`
+          );
+        }
+
+        const bubbles = bubbleLayer
+          .selectAll("circle")
+          .data(data, d => d.NOC)
+          .join(
+
+            //Enter: new medal-winning countries
+            enter => enter.append("circle")
+              .attr("cx", d => x(d.Total_Medals))
+              .attr("cy", d => y(d.Gold_Medals))
+              .attr("r", 0),
+
+            //update: Countries already present
+            update => update,
+
+            //exit: countries no longer winning medals
+            exit => exit
+              .transition(transition)
+              .attr("r", 0)
+              .remove()
+          );
+
+        bubbles
+          .attr("fill", d => color(d.NOC))
+          .attr("stroke", d =>
+              d.Rank === 1
+              ? "#111111"
+              : color(d.NOC)
+            )
+          .attr("stroke-width", d => d.Rank === 1 ? 3 : 1
+          )
+          .attr("opacity", d =>
+            selectedCountry === "All" ||
+            d.NOC === selectedCountry
+               ? 0.8
+               : 0.12
+            );
+
+        //movement and resizing
+        bubbles.transition(transition)
+          .attr("cx", d => x(d.Total_Medals))
+          .attr("cy", d => y(d.Gold_Medals))
+          .attr("r", d => radius(d.Medal_Athletes));
+
+        //update tooltips
+        bubbles.selectAll("title")
+          .data(d => [d])
+          .join("title")
+          .text(d =>
+            `${d.Country} (${d.NOC})
+      Year: ${d.Year}
+      Total medals: ${d.Total_Medals}
+      Gold medals: ${d.Gold_Medals}
+      Medal-winning athletes: ${d.Medal_Athletes}
+      Rank: ${d.Rank}`
+               );
+
+        const labeledData = data.filter(d =>
+          selectedCountry === "All"
+          ? d.Rank <= 5
+          : d.NOC === selectedCountry ||
+            d.Rank === 1
+          );
+
+        const labels = labelLayer
+          .selectAll("text")
+          .data(labeledData, d => d.NOC)
+          .join(
+            enter => enter.append("text")
+              .attr("x", d => x(d.Total_Medals))
+              .attr("y", d =>
+                y(d.Gold_Medals) - radius(d.Medal_Athletes) - 6
+          )
+          .attr("opacity", 0),
+
+          update => update,
+
+          exit => exit
+            .transition(transition)
+            .attr("opacity", 0)
+            .remove()
+        );
+
+        labels
+          .attr("text-anchor", "middle")
+          .attr("font-size", 12)
+          .attr("font-weight", "bold")
+          .attr("fill", "currentColor")
+          .attr("stroke", "white")
+          .attr("stroke-width", 3)
+          .attr("stroke-linejoin", "round")
+          .attr("paint-order", "stroke")
+          .attr("pointer-events", "none")
+          .text(d => d.NOC);
+
+        labels.transition(transition)
+          .attr("x", d => x(d.Total_Medals))
+          .attr("y", d =>
+            y(d.Gold_Medals) - radius(d.Medal_Athletes) - 6)
+            .attr("opacity", 1);
+      }
+
+      //playback functions
+
+      function pause() {
+        playing = false;
+
+        if (timer !== null) {
+          clearInterval(timer);
+          timer = null;
+        }
+
+        playButton.text("➤ Play");
+      }
+
+      function play(){
+        if (playing) return;
+
+        if (frameIndex === frames.length - 1){
+          frameIndex = 0;
+          update(frameIndex, false);
+        }
+
+        playing = true;
+        playButton.text("⏸ Pause");
+
+        timer = setInterval(() => {
+          if (frameIndex < frames.length - 1) {
+            frameIndex += 1;
+            update(frameIndex);
+          } else {
+            pause();
+          }
+
+        }, frameDelay);
+      }
+
+      //play/pause interaction
+      playButton.on("click", () => {
+          if (playing) {
+            pause();
+          } else {
+            play();
+          }
+      });
+
+      restartButton.on("click", () =>{
+        pause();
+        frameIndex = 0;
+        update(frameIndex, false);
+      });
+
+      //year scrubber interaction
+      slider.on("input", function(){
+        pause();
+        frameIndex = Number(this.value);
+        update(frameIndex, false);
+      });
+
+      //country highlighting interaction
+      dropdown.on("change", function() {
+        selectedCountry = this.value;
+        update(frameIndex, false);
+      });
+
+    container.append("div")
+      .style("font-size", "13px")
+      .style("line-height", "1.6")
+      .text("Bubble area represents unique medal-winning " +
+            "athletes. A black outline identifies the " +
+            "total-medal leader. Gray bubbles represent " +
+            "other delegations."
+        );
+
+      container.append("div")
+        .style("font-size", "12px")
+        .style("margin-top", "8px")
+        .text("Source: 120 years of Olympic history - kaggle. " +
+          "Summer Olympics. 1896 - 2016. " +
+          "Medal totals are estimated from athlete-event records"
+        );
+
+      update(0, false);
+
+      if(typeof invalidation !== "undefined") {
+        invalidation.then(() => {
+          pause();
+          svg.interrupt();
+          svg.selectAll("*").interrupt();
+        });
+      }
+
+      return container.node();
+
+    })();
+
+    display(animatedChart);
+  </script>
+  <script id="37" type="text/x-tsx" pinned="">
+    const leadershipHistory = frames.map(frame => ({
+      Year: frame.year,
+
+          Leader: leadersByYear
+            .get(frame.year)
+            .map(d => d.Country)
+            .join(" & "),
+
+        Total_Medals: leadersByYear
+          .get(frame.year)[0].Total_Medals,
+
+        Leadership_Change: leaderChanges
+          .includes(frame.year) ? "Yes" : "No"
+    }));
+
+    display(Inputs.table(leadershipHistory));
+  </script>
+</notebook>
