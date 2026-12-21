@@ -49,6 +49,7 @@ The main strength of the animation is its ability to communicate these changes t
 To evaluate the effectiveness of animation, I developed two static visualizations using Altair and compared them with the animated bubble chart created using D3 in Observable
 
 ### Static visualization 1: Faceted Bubble Scatterplot
+![alt text](images/faceted_chart.png)
 The first static visualization uses small multiples to display each Olympic edition in a separate panel. Each panel uses the same visual encodings as the animated visualization: total medals on the horizontal axis, gold medals on the vertical axis, and bubble size representing the number of medal-winning athletes.
 
 Consistent axis scales and country colors allow viewers to compare medal performance across different Olympic editions. Black outlines identify the total-medal leaders.
@@ -58,6 +59,7 @@ An advantage of this approach is that all Olympic editions are visible simultane
 However, tracking an individual delegation across 29 panels requires a lot of visual effort. Viewers must repeatedly locate the same colored bubble and compare its position and size with previous panels. This becomes particularly difficult when several delegations are positioned close together.
 
 ### Static visualization 2: Medal Performance Line chart
+![alt text](images/line_chart.png)
 The second static visualization uses a multi-line chart to display changes in total medals over time. Each line represents one of 12 selected Olympic delegations, while individual points represent Olympic editions.
 
 This visualization is particularly effective at displaying long-term trends, sudden changes, and periods of sustained dominance. For example, the competition between the United States and the Soviet Union is clearly visible through their respective lines.
@@ -67,6 +69,8 @@ The line chart is arguably more effective than the animation when identifying lo
 However, the line chart directly encodes only total medals. Although additional information is available through tooltips, changes in gold medals and the number of medal-winning athletes are not simultaneously visible through the primary visual encodings.
 
 ### Animated visualization
+![alt text](<images/Screenshot 2026-12-21 023708.png>)
+![alt text](<images/Screenshot 2026-12-21 023746.png>)
 The animated visualization presents each Olympic edition sequentially within a single plotting area. As the animation progresses, bubbles move horizontally and vertically while changing size to represent changes in Olympic performance.
 
 Unlike the faceted scatterplot, the animated visualization allows viewers to maintain their attention on the same delegation as it moves between Olympic editions. Viewers can observe changes in total medals, gold medals, and medal-winning athletes simultaneously while also observing the movement of competing delegations.
