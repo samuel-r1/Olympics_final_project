@@ -8,7 +8,7 @@ Animation makes it easier to trace individual Olympic delegations as their total
 Project Links:
 Observable notebook : https://observablehq.com/@samu3/the-winners-of-olympic-history
 
-video : ...
+video : https://youtu.be/alnRJXt4tnA
 
 kaggle dataset: https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results
 
